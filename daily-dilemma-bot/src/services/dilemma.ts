@@ -1,0 +1,112 @@
+import { supabase } from '../lib/supabase.js';
+import type { Dilemma } from '../types/index.js';
+
+/**
+ * Get today's active dilemma
+ */
+export async function getTodaysDilemma(): Promise<Dilemma | null> {
+  const today = new Date().toISOString().split('T')[0];
+
+  const { data, error } = await supabase
+    .from('dilemmas')
+    .select('*')
+    .eq('date', today)
+    .single();
+
+  if (error) {
+    console.error('Error fetching today\'s dilemma:', error);
+    return null;
+  }
+
+  return data;
+}
+
+/**
+ * Get dilemma by ID
+ */
+export async function getDilemmaById(id: string): Promise<Dilemma | null> {
+  const { data, error } = await supabase
+    .from('dilemmas')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error) {
+    console.error('Error fetching dilemma:', error);
+    return null;
+  }
+
+  return data;
+}
+
+/**
+ * Get a random unscheduled dilemma for daily rotation
+ */
+export async function getRandomUnscheduledDilemma(): Promise<Dilemma | null> {
+  const { data, error } = await supabase
+    .from('dilemmas')
+    .select('*')
+    .is('date', null)
+    .limit(1);
+
+  if (error) {
+    console.error('Error fetching random dilemma:', error);
+    return null;
+  }
+
+  if (!data || data.length === 0) {
+    return null;
+  }
+
+  return data[0];
+}
+
+/**
+ * Set dilemma as today's active dilemma
+ */
+export async function setDilemmaActive(dilemmaId: string, date: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('dilemmas')
+    .update({ date: date })
+    .eq('id', dilemmaId);
+
+  if (error) {
+    console.error('Error setting dilemma active:', error);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Schedule next dilemma for tomorrow if not already scheduled
+ */
+export async function scheduleNextDilemma(): Promise<void> {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowDate = tomorrow.toISOString().split('T')[0];
+
+  // Check if tomorrow already has a dilemma
+  const { data: existing } = await supabase
+    .from('dilemmas')
+    .select('id')
+    .eq('date', tomorrowDate)
+    .single();
+
+  if (existing) {
+    console.log('Tomorrow\'s dilemma already scheduled');
+    return;
+  }
+
+  // Get random unscheduled dilemma
+  const dilemma = await getRandomUnscheduledDilemma();
+
+  if (!dilemma) {
+    console.error('No unscheduled dilemmas available');
+    return;
+  }
+
+  // Schedule it for tomorrow
+  await setDilemmaActive(dilemma.id, tomorrowDate);
+  console.log(`Scheduled dilemma ${dilemma.id} for ${tomorrowDate}`);
+}
