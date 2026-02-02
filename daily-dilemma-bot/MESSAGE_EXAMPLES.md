@@ -25,7 +25,7 @@ This document shows examples of how messages will appear in Telegram.
 ```
 🤔 Я бы лучше...
 
-Ты бы лучше:
+Ты бы предпочел:
 
 🅰️ Находить 5000 рублей в кармане каждое утро
 

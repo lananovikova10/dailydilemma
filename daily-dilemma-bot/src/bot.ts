@@ -48,12 +48,28 @@ bot.catch((err) => {
 });
 
 /**
+ * Set bot command menu
+ */
+async function setBotCommands(): Promise<void> {
+  await bot.api.setMyCommands([
+    { command: 'start', description: 'Начать и получить дилемму дня' },
+    { command: 'stats', description: 'Посмотреть свою статистику' },
+    { command: 'mute', description: 'Отключить ежедневные уведомления' },
+    { command: 'unmute', description: 'Включить ежедневные уведомления' },
+  ]);
+  logger.info('Bot commands menu configured', { action: 'commands_set' });
+}
+
+/**
  * Initialize bot
  */
 export async function initBot(): Promise<void> {
   // Get bot info
   const botInfo = await bot.api.getMe();
   logger.startup(botInfo.username);
+
+  // Set command menu
+  await setBotCommands();
 
   // Start polling
   await bot.start({
