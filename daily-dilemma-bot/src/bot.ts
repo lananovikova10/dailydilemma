@@ -2,6 +2,7 @@ import { Bot } from 'grammy';
 import { handleStart } from './handlers/start.js';
 import { handleVote, handleShare, handleViewDilemma } from './handlers/vote.js';
 import { handleStats } from './handlers/stats.js';
+import { handleResults } from './handlers/results.js';
 import { handleMute, handleUnmute } from './handlers/notifications.js';
 import { handleHealth, handlePing } from './handlers/health.js';
 import { errorHandler, loggingMiddleware } from './middleware/error.js';
@@ -25,6 +26,7 @@ bot.use(errorHandler);
  * Command handlers
  */
 bot.command('start', handleStart);
+bot.command('results', handleResults);
 bot.command('stats', handleStats);
 bot.command('mute', handleMute);
 bot.command('unmute', handleUnmute);
@@ -53,6 +55,7 @@ bot.catch((err) => {
 async function setBotCommands(): Promise<void> {
   await bot.api.setMyCommands([
     { command: 'start', description: 'Начать и получить дилемму дня' },
+    { command: 'results', description: 'Посмотреть результаты голосования' },
     { command: 'stats', description: 'Посмотреть свою статистику' },
     { command: 'mute', description: 'Отключить ежедневные уведомления' },
     { command: 'unmute', description: 'Включить ежедневные уведомления' },
