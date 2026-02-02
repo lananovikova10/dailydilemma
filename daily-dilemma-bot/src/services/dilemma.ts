@@ -113,6 +113,49 @@ export async function ensureTodaysDilemma(): Promise<void> {
 }
 
 /**
+ * Get past dilemmas (already happened)
+ * Returns dilemmas sorted by date descending (most recent first)
+ */
+export async function getPastDilemmas(limit: number = 10, offset: number = 0): Promise<Dilemma[]> {
+  const today = new Date().toISOString().split('T')[0];
+
+  const { data, error } = await supabase
+    .from('dilemmas')
+    .select('*')
+    .not('date', 'is', null)
+    .lt('date', today)
+    .order('date', { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (error) {
+    console.error('Error fetching past dilemmas:', error);
+    return [];
+  }
+
+  return data || [];
+}
+
+/**
+ * Get total count of past dilemmas
+ */
+export async function getPastDilemmasCount(): Promise<number> {
+  const today = new Date().toISOString().split('T')[0];
+
+  const { count, error } = await supabase
+    .from('dilemmas')
+    .select('*', { count: 'exact', head: true })
+    .not('date', 'is', null)
+    .lt('date', today);
+
+  if (error) {
+    console.error('Error counting past dilemmas:', error);
+    return 0;
+  }
+
+  return count || 0;
+}
+
+/**
  * Schedule next dilemma for tomorrow if not already scheduled
  */
 export async function scheduleNextDilemma(): Promise<void> {
