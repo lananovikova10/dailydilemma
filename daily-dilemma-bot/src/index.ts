@@ -5,8 +5,9 @@
 import cron from 'node-cron';
 import { bot, initBot } from './bot.js';
 import { sendDailyNotifications } from './services/notification.js';
-import { scheduleNextDilemma } from './services/dilemma.js';
+import { scheduleNextDilemma, ensureTodaysDilemma } from './services/dilemma.js';
 import { NOTIFICATION_CRON, NODE_ENV } from './config.js';
+import { logger } from './lib/logger.js';
 
 // Environment variables are loaded and validated in config.ts
 
@@ -17,14 +18,26 @@ function scheduleDailyNotifications() {
   // Default: 10:00 AM daily
   const cronSchedule = NOTIFICATION_CRON;
 
-  console.log(`Scheduling daily notifications with cron: ${cronSchedule}`);
+  logger.info('Scheduling daily notifications', {
+    action: 'schedule',
+    metadata: { cronSchedule },
+  });
 
   cron.schedule(cronSchedule, async () => {
-    console.log('Running daily notification job...');
+    logger.info('Running daily notification job', { action: 'cron_start' });
+    const startTime = Date.now();
+
     try {
       await sendDailyNotifications(bot);
+      const duration = Date.now() - startTime;
+      logger.cronJob('daily_notifications', true, { duration });
     } catch (error) {
-      console.error('Error sending daily notifications:', error);
+      const duration = Date.now() - startTime;
+      logger.error('Error sending daily notifications', {
+        action: 'cron_error',
+        error,
+        metadata: { duration },
+      });
     }
   });
 }
@@ -35,11 +48,20 @@ function scheduleDailyNotifications() {
 function scheduleNextDilemmaPrep() {
   // Schedule next dilemma at midnight every day
   cron.schedule('0 0 * * *', async () => {
-    console.log('Scheduling next dilemma...');
+    logger.info('Scheduling next dilemma', { action: 'cron_start' });
+    const startTime = Date.now();
+
     try {
       await scheduleNextDilemma();
+      const duration = Date.now() - startTime;
+      logger.cronJob('schedule_dilemma', true, { duration });
     } catch (error) {
-      console.error('Error scheduling next dilemma:', error);
+      const duration = Date.now() - startTime;
+      logger.error('Error scheduling next dilemma', {
+        action: 'cron_error',
+        error,
+        metadata: { duration },
+      });
     }
   });
 }
@@ -49,14 +71,17 @@ function scheduleNextDilemmaPrep() {
  */
 function setupGracefulShutdown() {
   const shutdown = async (signal: string) => {
-    console.log(`\n${signal} received. Shutting down gracefully...`);
+    logger.info('Shutdown signal received', {
+      action: 'shutdown',
+      metadata: { signal },
+    });
 
     try {
       await bot.stop();
-      console.log('Bot stopped successfully');
+      logger.info('Bot stopped successfully', { action: 'shutdown_complete' });
       process.exit(0);
     } catch (error) {
-      console.error('Error during shutdown:', error);
+      logger.error('Error during shutdown', { action: 'shutdown_error', error });
       process.exit(1);
     }
   };
@@ -69,12 +94,21 @@ function setupGracefulShutdown() {
  * Main function
  */
 async function main() {
-  console.log('🤖 Starting Daily Dilemma Bot...');
-  console.log(`   Environment: ${NODE_ENV}`);
+  logger.info('Starting Daily Dilemma Bot', {
+    action: 'startup',
+    metadata: {
+      environment: NODE_ENV,
+      nodeVersion: process.version,
+    },
+  });
 
   try {
     // Initialize and start the bot
     await initBot();
+
+    // Ensure today's dilemma is scheduled (prevents "no dilemmas" error on startup)
+    logger.info('Checking today\'s dilemma...', { action: 'startup_check' });
+    await ensureTodaysDilemma();
 
     // Schedule daily notifications
     scheduleDailyNotifications();
@@ -85,10 +119,9 @@ async function main() {
     // Setup graceful shutdown
     setupGracefulShutdown();
 
-    console.log('\n✅ Bot is fully initialized and running!');
-    console.log('   Press Ctrl+C to stop\n');
+    logger.info('Bot fully initialized and running', { action: 'ready' });
   } catch (error) {
-    console.error('Fatal error starting bot:', error);
+    logger.error('Fatal error starting bot', { action: 'startup_error', error });
     process.exit(1);
   }
 }

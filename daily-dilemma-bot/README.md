@@ -167,6 +167,10 @@ Users can interact with the bot using these commands:
 
 - `/start` - Start using the bot and get today's dilemma
 - `/stats` - View your voting statistics and streaks
+- `/mute` - Disable daily notifications
+- `/unmute` - Enable daily notifications
+- `/health` - Check bot and database status (admin)
+- `/ping` - Quick response test
 
 ## How It Works
 
@@ -194,38 +198,69 @@ Controlled by `NOTIFICATION_CRON` environment variable:
 
 ## Deployment
 
+This bot is designed for easy deployment on Railway.app with auto-deployment on git push.
+
+### Quick Start (Railway)
+
+Deploy to Railway in under 10 minutes:
+
+📖 **[Railway Quick Start Guide](RAILWAY_QUICK_START.md)** - Fast track deployment
+
+### Full Deployment Guide
+
+For detailed deployment instructions, monitoring setup, and troubleshooting:
+
+📖 **[Complete Deployment Guide](DEPLOYMENT.md)** - Comprehensive deployment documentation
+
 ### Recommended Platforms
 
-- **Railway** - Easy deployment with environment variables
+- **Railway** ⭐ - Easiest deployment (recommended)
 - **Render** - Free tier available
 - **DigitalOcean App Platform** - Simple container deployment
 - **Heroku** - Classic PaaS option
 
-### Environment Variables
-
-Ensure these are set in your deployment platform:
+### Essential Environment Variables
 
 ```
-BOT_TOKEN
-SUPABASE_URL
-SUPABASE_SERVICE_KEY
+BOT_TOKEN=<your_telegram_bot_token>
+SUPABASE_URL=<your_supabase_url>
+SUPABASE_SERVICE_KEY=<your_service_key>
 NODE_ENV=production
 NOTIFICATION_CRON=0 10 * * *
 ```
 
+See [DEPLOYMENT.md](DEPLOYMENT.md) for complete configuration options.
+
 ## Monitoring
 
-The bot logs important events:
+### Structured Logging
 
-- Bot startup and initialization
-- Daily notification sends (success/failure)
-- Database errors
-- User interactions
+The bot uses structured JSON logging in production:
 
-Consider integrating with logging services like:
-- Sentry for error tracking
-- Logtail for log aggregation
-- Telegram error notifications
+- **Development**: Human-readable logs with emojis
+- **Production**: JSON logs for easy parsing and aggregation
+
+All logs include:
+- Timestamp (ISO 8601)
+- Log level (debug/info/warn/error)
+- User ID and action context
+- Error details with stack traces
+
+### Health Checks
+
+Built-in health monitoring:
+
+- `/health` - Full system check (bot + database)
+- `/ping` - Quick liveness check
+
+### Log Aggregation Services
+
+Consider integrating with:
+- **Logflare** - Free tier with Supabase integration
+- **UptimeRobot** - Free uptime monitoring
+- **Railway built-in logs** - Real-time log viewing
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for monitoring setup guide.
 
 ## Contributing
 

@@ -3,8 +3,10 @@ import { handleStart } from './handlers/start.js';
 import { handleVote, handleShare, handleViewDilemma } from './handlers/vote.js';
 import { handleStats } from './handlers/stats.js';
 import { handleMute, handleUnmute } from './handlers/notifications.js';
+import { handleHealth, handlePing } from './handlers/health.js';
 import { errorHandler, loggingMiddleware } from './middleware/error.js';
 import { BOT_TOKEN } from './config.js';
+import { logger } from './lib/logger.js';
 
 const botToken = BOT_TOKEN;
 
@@ -26,6 +28,8 @@ bot.command('start', handleStart);
 bot.command('stats', handleStats);
 bot.command('mute', handleMute);
 bot.command('unmute', handleUnmute);
+bot.command('health', handleHealth);
+bot.command('ping', handlePing);
 
 /**
  * Callback query handlers
@@ -49,12 +53,12 @@ bot.catch((err) => {
 export async function initBot(): Promise<void> {
   // Get bot info
   const botInfo = await bot.api.getMe();
-  console.log(`Bot started: @${botInfo.username}`);
+  logger.startup(botInfo.username);
 
   // Start polling
   await bot.start({
     onStart: () => {
-      console.log('Bot is now running and polling for updates...');
+      logger.info('Bot polling started', { action: 'polling_start' });
     },
   });
 }

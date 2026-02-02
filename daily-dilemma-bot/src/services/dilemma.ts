@@ -79,6 +79,40 @@ export async function setDilemmaActive(dilemmaId: string, date: string): Promise
 }
 
 /**
+ * Ensure today's dilemma is scheduled (run on startup)
+ * This prevents the "no dilemmas" message when bot restarts
+ */
+export async function ensureTodaysDilemma(): Promise<void> {
+  const today = new Date().toISOString().split('T')[0];
+
+  // Check if today already has a dilemma
+  const { data: existing } = await supabase
+    .from('dilemmas')
+    .select('id')
+    .eq('date', today)
+    .single();
+
+  if (existing) {
+    console.log(`✅ Today's dilemma already scheduled (${existing.id})`);
+    return;
+  }
+
+  console.log('⚠️  No dilemma scheduled for today, scheduling one now...');
+
+  // Get random unscheduled dilemma
+  const dilemma = await getRandomUnscheduledDilemma();
+
+  if (!dilemma) {
+    console.error('❌ ERROR: No unscheduled dilemmas available! Please run: npm run seed');
+    return;
+  }
+
+  // Schedule it for today
+  await setDilemmaActive(dilemma.id, today);
+  console.log(`✅ Scheduled dilemma ${dilemma.id} for today (${today})`);
+}
+
+/**
  * Schedule next dilemma for tomorrow if not already scheduled
  */
 export async function scheduleNextDilemma(): Promise<void> {
